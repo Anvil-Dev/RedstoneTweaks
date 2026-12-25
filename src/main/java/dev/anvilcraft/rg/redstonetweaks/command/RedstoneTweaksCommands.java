@@ -1,8 +1,6 @@
 package dev.anvilcraft.rg.redstonetweaks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.anvilcraft.rg.redstonetweaks.RedstoneTweaksServerRules;
 import dev.anvilcraft.rg.redstonetweaks.util.CustomMovableBlockManager;
 import dev.anvilcraft.rg.redstonetweaks.util.MicroTimingManager;
@@ -10,6 +8,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -32,16 +32,16 @@ public final class RedstoneTweaksCommands {
                     return all.size();
                 }))
                 .then(Commands.literal("add")
-                    .then(Commands.argument("block", StringArgumentType.string()).executes(ctx -> {
-                        Identifier id = parseId(StringArgumentType.getString(ctx, "block"));
+                    .then(Commands.argument("block", StringArgument.string()).executes(ctx -> {
+                        Identifier id = parseId(StringArgument.getString(ctx, "block"));
                         CustomMovableBlockManager.add(id);
                         ctx.getSource().sendSuccess(() -> Component.literal("Added custom movable block: " + id)
                             .withStyle(ChatFormatting.GREEN), false);
                         return 1;
                     })))
                 .then(Commands.literal("remove")
-                    .then(Commands.argument("block", StringArgumentType.string()).executes(ctx -> {
-                        Identifier id = parseId(StringArgumentType.getString(ctx, "block"));
+                    .then(Commands.argument("block", StringArgument.string()).executes(ctx -> {
+                        Identifier id = parseId(StringArgument.getString(ctx, "block"));
                         boolean removed = CustomMovableBlockManager.remove(id);
                         ctx.getSource().sendSuccess(() -> Component.literal((removed ? "Removed " : "Not found: ") + id)
                             .withStyle(removed ? ChatFormatting.YELLOW : ChatFormatting.RED), false);
@@ -65,8 +65,8 @@ public final class RedstoneTweaksCommands {
                     return 1;
                 }))
                 .then(Commands.literal("radius")
-                    .then(Commands.argument("blocks", IntegerArgumentType.integer(4, 256)).executes(ctx -> {
-                        int r = IntegerArgumentType.getInteger(ctx, "blocks");
+                    .then(Commands.argument("blocks", IntegerArgument.integer(4, 256)).executes(ctx -> {
+                        int r = IntegerArgument.getInteger(ctx, "blocks");
                         MicroTimingManager.setBroadcastRadius(r);
                         ctx.getSource().sendSuccess(() -> Component.literal("MicroTiming broadcast radius set to " + r + ".")
                             .withStyle(ChatFormatting.AQUA), false);
