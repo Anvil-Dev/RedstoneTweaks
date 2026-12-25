@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.anvilcraft.rg.redstonetweaks.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "CollectingNeighborUpdaterMixin",
+    "ComparatorBlockMixin",
+    "ObserverBlockMixin",
+    "PistonBaseBlockMixin",
+    "PistonStructureResolverMixin",
+    "PoweredRailBlockMixin",
+    "RepeaterBlockMixin",
+    "SculkSensorVibrationUserMixin",
+    "TntBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
