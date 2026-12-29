@@ -29,13 +29,22 @@ public abstract class ComparatorBlockMixin {
         if (!RedstoneTweaksServerRules.comparatorReadsClock && !RedstoneTweaksServerRules.comparatorBetterItemFrames) {
             return;
         }
-        Direction back = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-        BlockPos targetPos = pos.relative(back);
+        Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        BlockPos behind = pos.relative(facing);
         List<ItemFrame> frames = level.getEntitiesOfClass(
             ItemFrame.class,
-            new AABB(targetPos),
-            frame -> frame.getDirection() == back.getOpposite()
+            new AABB(behind),
+            frame -> frame.getDirection() == facing.getOpposite()
         );
+        if (frames.isEmpty()) {
+            // Also check standard item frame mounted on the back of a solid block behind the comparator
+            BlockPos twoBehind = behind.relative(facing);
+            frames = level.getEntitiesOfClass(
+                ItemFrame.class,
+                new AABB(twoBehind),
+                frame -> frame.getDirection() == facing
+            );
+        }
         if (frames.isEmpty()) return;
 
         ItemFrame frame = frames.getFirst();

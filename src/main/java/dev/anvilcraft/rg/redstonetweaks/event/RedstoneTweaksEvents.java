@@ -6,14 +6,17 @@ import dev.anvilcraft.rg.redstonetweaks.util.MicroTimingManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GlazedTerracottaBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -24,8 +27,11 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +41,30 @@ import java.util.concurrent.ConcurrentHashMap;
  * rotator blocks, and MicroTiming logging.
  */
 public final class RedstoneTweaksEvents {
-    private static final Map<BlockPos, CompoundTag> PENDING_MOVED_BE_NBT = new ConcurrentHashMap<>();
+    private static final int PENDING_BE_TIMEOUT_TICKS = 10;
+
+    private record DimPos(ResourceKey<Level> dimension, BlockPos pos) {
+    }
+
+    private record StagedBlockEntity(BlockPos destPos, CompoundTag savedTag) {
+    }
+
+    private static final class PendingBlockEntity {
+        final ResourceKey<Level> dimension;
+        final BlockPos destPos;
+        final CompoundTag savedTag;
+        int ticksRemaining;
+
+        PendingBlockEntity(ResourceKey<Level> dimension, BlockPos destPos, CompoundTag savedTag, int ticksRemaining) {
+            this.dimension = dimension;
+            this.destPos = destPos;
+            this.savedTag = savedTag;
+            this.ticksRemaining = ticksRemaining;
+        }
+    }
+
+    private static final Map<DimPos, List<StagedBlockEntity>> STAGED_MOVED_BE = new ConcurrentHashMap<>();
+    private static final Map<DimPos, PendingBlockEntity> PENDING_MOVED_BE_NBT = new ConcurrentHashMap<>();
 
     private RedstoneTweaksEvents() {
     }
@@ -47,7 +76,7 @@ public final class RedstoneTweaksEvents {
     }
 
     public static void onEntityJoinLevel(@NotNull EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide()) return;
+        if (event.getLevel().isClientSide() || event.loadedFromDisk()) return;
         if (!(event.getEntity() instanceof PrimedTnt tnt)) return;
 
         if (RedstoneTweaksServerRules.tntFuseDuration != 80) {
@@ -94,51 +123,30 @@ public final class RedstoneTweaksEvents {
         if (RedstoneTweaksServerRules.movableBlockEntities) {
             PistonStructureResolver resolver = event.getStructureHelper();
             if (resolver != null && resolver.resolve()) {
+                Direction moveDir = event.getPistonMoveType().isExtend ? dir : dir.getOpposite();
+                List<StagedBlockEntity> staged = new ArrayList<>();
                 for (BlockPos movedPos : resolver.getToPush()) {
                     BlockEntity be = level.getBlockEntity(movedPos);
-                    if (be != null) {
+                    if (be != null && !(be instanceof PistonMovingBlockEntity)) {
                         CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
-                        BlockPos dest = movedPos.relative(dir);
+                        BlockPos dest = movedPos.relative(moveDir).immutable();
                         tag.putInt("x", dest.getX());
                         tag.putInt("y", dest.getY());
                         tag.putInt("z", dest.getZ());
-                        PENDING_MOVED_BE_NBT.put(dest.immutable(), tag);
+                        staged.add(new StagedBlockEntity(dest, tag));
                     }
                 }
-            }
-        }
-    }
-
-    public static void onPistonPost(@NotNull PistonEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        Direction dir = event.getDirection();
-
-        if (RedstoneTweaksServerRules.movableBlockEntities && !PENDING_MOVED_BE_NBT.isEmpty()) {
-            PistonStructureResolver resolver = event.getStructureHelper();
-            if (resolver != null) {
-                for (BlockPos movedPos : resolver.getToPush()) {
-                    BlockPos dest = movedPos.relative(dir);
-                    CompoundTag tag = PENDING_MOVED_BE_NBT.remove(dest);
-                    if (tag != null) {
-                        BlockEntity be = level.getBlockEntity(dest);
-                        if (be != null) {
-                            try (ProblemReporter.ScopedCollector collector = new ProblemReporter.ScopedCollector(be.problemPath(), RedstoneTweaks.LOGGER)) {
-                                be.loadWithComponents(TagValueInput.create(collector, level.registryAccess(), tag));
-                                be.setChanged();
-                            } catch (Exception e) {
-                                RedstoneTweaks.LOGGER.debug("Failed to restore moved BlockEntity NBT at {}: {}", dest, e.getMessage());
-                            }
-                        }
-                    }
+                if (!staged.isEmpty()) {
+                    STAGED_MOVED_BE.put(new DimPos(level.dimension(), event.getPos().immutable()), staged);
                 }
             }
         }
 
-        if (RedstoneTweaksServerRules.rotatorBlock) {
+        if (RedstoneTweaksServerRules.rotatorBlock && event.getPistonMoveType().isExtend) {
             BlockPos front = event.getPos().relative(dir);
             BlockState frontState = level.getBlockState(front);
             if (frontState.is(Blocks.CACTUS) || frontState.getBlock() instanceof GlazedTerracottaBlock) {
-                BlockPos target = front.relative(dir);
+                BlockPos target = event.getPos().relative(dir.getOpposite());
                 BlockState targetState = level.getBlockState(target);
                 if (!targetState.isAir()) {
                     BlockState rotated = targetState.rotate(Rotation.CLOCKWISE_90);
@@ -150,7 +158,52 @@ public final class RedstoneTweaksEvents {
         }
     }
 
+    public static void onPistonPost(@NotNull PistonEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+
+        List<StagedBlockEntity> staged = STAGED_MOVED_BE.remove(new DimPos(level.dimension(), event.getPos().immutable()));
+        if (staged != null && RedstoneTweaksServerRules.movableBlockEntities) {
+            for (StagedBlockEntity entry : staged) {
+                DimPos key = new DimPos(level.dimension(), entry.destPos());
+                PENDING_MOVED_BE_NBT.put(
+                    key,
+                    new PendingBlockEntity(level.dimension(), entry.destPos(), entry.savedTag(), PENDING_BE_TIMEOUT_TICKS)
+                );
+            }
+        }
+    }
+
+    public static void onServerTickPost(@NotNull ServerTickEvent.Post event) {
+        if (!STAGED_MOVED_BE.isEmpty()) {
+            STAGED_MOVED_BE.clear();
+        }
+        if (PENDING_MOVED_BE_NBT.isEmpty()) return;
+
+        Iterator<Map.Entry<DimPos, PendingBlockEntity>> it = PENDING_MOVED_BE_NBT.entrySet().iterator();
+        while (it.hasNext()) {
+            PendingBlockEntity pending = it.next().getValue();
+            ServerLevel level = event.getServer().getLevel(pending.dimension);
+            if (level == null) {
+                it.remove();
+                continue;
+            }
+            BlockEntity be = level.getBlockEntity(pending.destPos);
+            if (be != null && !(be instanceof PistonMovingBlockEntity)) {
+                try (ProblemReporter.ScopedCollector collector = new ProblemReporter.ScopedCollector(be.problemPath(), RedstoneTweaks.LOGGER)) {
+                    be.loadWithComponents(TagValueInput.create(collector, level.registryAccess(), pending.savedTag));
+                    be.setChanged();
+                } catch (Exception e) {
+                    RedstoneTweaks.LOGGER.debug("Failed to restore moved BlockEntity NBT at {}: {}", pending.destPos, e.getMessage());
+                }
+                it.remove();
+            } else if (--pending.ticksRemaining <= 0) {
+                it.remove();
+            }
+        }
+    }
+
     public static void onServerStopped(@NotNull ServerStoppedEvent event) {
+        STAGED_MOVED_BE.clear();
         PENDING_MOVED_BE_NBT.clear();
     }
 }

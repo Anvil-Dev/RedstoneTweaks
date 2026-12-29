@@ -1,6 +1,7 @@
 package dev.anvilcraft.rg.redstonetweaks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.anvilcraft.rg.redstonetweaks.RedstoneTweaksServerRules;
 import dev.anvilcraft.rg.redstonetweaks.util.CustomMovableBlockManager;
 import dev.anvilcraft.rg.redstonetweaks.util.MicroTimingManager;
@@ -8,14 +9,22 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
-import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class RedstoneTweaksCommands {
+    private static final SuggestionProvider<CommandSourceStack> BLOCK_SUGGESTIONS =
+        SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder)
+        );
+
     private RedstoneTweaksCommands() {
     }
 
@@ -32,21 +41,25 @@ public final class RedstoneTweaksCommands {
                     return all.size();
                 }))
                 .then(Commands.literal("add")
-                    .then(Commands.argument("block", StringArgument.string()).executes(ctx -> {
-                        Identifier id = parseId(StringArgument.getString(ctx, "block"));
-                        CustomMovableBlockManager.add(id);
-                        ctx.getSource().sendSuccess(() -> Component.literal("Added custom movable block: " + id)
-                            .withStyle(ChatFormatting.GREEN), false);
-                        return 1;
-                    })))
+                    .then(Commands.argument("block", IdentifierArgument.id())
+                        .suggests(BLOCK_SUGGESTIONS)
+                        .executes(ctx -> {
+                            Identifier id = IdentifierArgument.getId(ctx, "block");
+                            CustomMovableBlockManager.add(id);
+                            ctx.getSource().sendSuccess(() -> Component.literal("Added custom movable block: " + id)
+                                .withStyle(ChatFormatting.GREEN), false);
+                            return 1;
+                        })))
                 .then(Commands.literal("remove")
-                    .then(Commands.argument("block", StringArgument.string()).executes(ctx -> {
-                        Identifier id = parseId(StringArgument.getString(ctx, "block"));
-                        boolean removed = CustomMovableBlockManager.remove(id);
-                        ctx.getSource().sendSuccess(() -> Component.literal((removed ? "Removed " : "Not found: ") + id)
-                            .withStyle(removed ? ChatFormatting.YELLOW : ChatFormatting.RED), false);
-                        return removed ? 1 : 0;
-                    })))
+                    .then(Commands.argument("block", IdentifierArgument.id())
+                        .suggests(BLOCK_SUGGESTIONS)
+                        .executes(ctx -> {
+                            Identifier id = IdentifierArgument.getId(ctx, "block");
+                            boolean removed = CustomMovableBlockManager.remove(id);
+                            ctx.getSource().sendSuccess(() -> Component.literal((removed ? "Removed " : "Not found: ") + id)
+                                .withStyle(removed ? ChatFormatting.YELLOW : ChatFormatting.RED), false);
+                            return removed ? 1 : 0;
+                        })))
         );
 
         dispatcher.register(
@@ -73,9 +86,5 @@ public final class RedstoneTweaksCommands {
                         return 1;
                     })))
         );
-    }
-
-    private static @NotNull Identifier parseId(@NotNull String raw) {
-        return raw.contains(":") ? Identifier.parse(raw) : Identifier.withDefaultNamespace(raw);
     }
 }

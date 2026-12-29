@@ -22,6 +22,7 @@ public class RedstoneTweaks {
         NeoForge.EVENT_BUS.addListener(RedstoneTweaksEvents::onNeighborNotify);
         NeoForge.EVENT_BUS.addListener(RedstoneTweaksEvents::onPistonPre);
         NeoForge.EVENT_BUS.addListener(RedstoneTweaksEvents::onPistonPost);
+        NeoForge.EVENT_BUS.addListener(RedstoneTweaksEvents::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(RedstoneTweaksEvents::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RedstoneTweaksCommands::register);
     }
