@@ -1,5 +1,6 @@
 package dev.anvilcraft.rg.redstonetweaks.util;
 
+import dev.anvilcraft.rg.api.server.TranslationUtil;
 import dev.anvilcraft.rg.redstonetweaks.RedstoneTweaksServerRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -39,11 +40,13 @@ public final class MicroTimingManager {
 
         String woolName = BuiltInRegistries.BLOCK.getKey(wool.getBlock()).getPath();
         long tick = level.getGameTime();
-        Component msg = Component.literal("[MT #" + tick + "] ")
-            .withStyle(ChatFormatting.GRAY)
-            .append(Component.literal(woolName).withStyle(ChatFormatting.AQUA))
-            .append(Component.literal(" @ " + pos.toShortString() + " -> ").withStyle(ChatFormatting.DARK_GRAY))
-            .append(Component.literal(eventName).withStyle(ChatFormatting.YELLOW));
+        Component msg = TranslationUtil.trans(
+            "redstone_tweaks.command.microtiming.log",
+            String.valueOf(tick),
+            Component.literal(woolName).withStyle(ChatFormatting.AQUA),
+            pos.toShortString(),
+            Component.literal(eventName).withStyle(ChatFormatting.YELLOW)
+        ).withStyle(ChatFormatting.GRAY);
 
         double maxDistSq = (double) broadcastRadius * broadcastRadius;
         for (ServerPlayer player : level.players()) {

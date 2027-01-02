@@ -2,6 +2,7 @@ package dev.anvilcraft.rg.redstonetweaks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.anvilcraft.rg.api.server.TranslationUtil;
 import dev.anvilcraft.rg.redstonetweaks.RedstoneTweaksServerRules;
 import dev.anvilcraft.rg.redstonetweaks.util.CustomMovableBlockManager;
 import dev.anvilcraft.rg.redstonetweaks.util.MicroTimingManager;
@@ -14,7 +15,6 @@ import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.jetbrains.annotations.NotNull;
@@ -36,8 +36,11 @@ public final class RedstoneTweaksCommands {
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("list").executes(ctx -> {
                     var all = CustomMovableBlockManager.getAll();
-                    ctx.getSource().sendSuccess(() -> Component.literal("Custom movable blocks (" + all.size() + "): " + all)
-                        .withStyle(ChatFormatting.AQUA), false);
+                    ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                        "redstone_tweaks.command.custom_movable.list",
+                        String.valueOf(all.size()),
+                        String.valueOf(all)
+                    ).withStyle(ChatFormatting.AQUA), false);
                     return all.size();
                 }))
                 .then(Commands.literal("add")
@@ -46,8 +49,10 @@ public final class RedstoneTweaksCommands {
                         .executes(ctx -> {
                             Identifier id = IdentifierArgument.getId(ctx, "block");
                             CustomMovableBlockManager.add(id);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Added custom movable block: " + id)
-                                .withStyle(ChatFormatting.GREEN), false);
+                            ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                                "redstone_tweaks.command.custom_movable.add",
+                                id.toString()
+                            ).withStyle(ChatFormatting.GREEN), false);
                             return 1;
                         })))
                 .then(Commands.literal("remove")
@@ -56,8 +61,12 @@ public final class RedstoneTweaksCommands {
                         .executes(ctx -> {
                             Identifier id = IdentifierArgument.getId(ctx, "block");
                             boolean removed = CustomMovableBlockManager.remove(id);
-                            ctx.getSource().sendSuccess(() -> Component.literal((removed ? "Removed " : "Not found: ") + id)
-                                .withStyle(removed ? ChatFormatting.YELLOW : ChatFormatting.RED), false);
+                            ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                                removed
+                                    ? "redstone_tweaks.command.custom_movable.remove"
+                                    : "redstone_tweaks.command.custom_movable.not_found",
+                                id.toString()
+                            ).withStyle(removed ? ChatFormatting.YELLOW : ChatFormatting.RED), false);
                             return removed ? 1 : 0;
                         })))
         );
@@ -67,22 +76,27 @@ public final class RedstoneTweaksCommands {
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("on").executes(ctx -> {
                     RedstoneTweaksServerRules.microTiming = true;
-                    ctx.getSource().sendSuccess(() -> Component.literal("MicroTiming enabled (radius="
-                        + MicroTimingManager.getBroadcastRadius() + ").").withStyle(ChatFormatting.GREEN), false);
+                    ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                        "redstone_tweaks.command.microtiming.enabled",
+                        String.valueOf(MicroTimingManager.getBroadcastRadius())
+                    ).withStyle(ChatFormatting.GREEN), false);
                     return 1;
                 }))
                 .then(Commands.literal("off").executes(ctx -> {
                     RedstoneTweaksServerRules.microTiming = false;
-                    ctx.getSource().sendSuccess(() -> Component.literal("MicroTiming disabled.")
-                        .withStyle(ChatFormatting.YELLOW), false);
+                    ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                        "redstone_tweaks.command.microtiming.disabled"
+                    ).withStyle(ChatFormatting.YELLOW), false);
                     return 1;
                 }))
                 .then(Commands.literal("radius")
                     .then(Commands.argument("blocks", IntegerArgument.integer(4, 256)).executes(ctx -> {
                         int r = IntegerArgument.getInteger(ctx, "blocks");
                         MicroTimingManager.setBroadcastRadius(r);
-                        ctx.getSource().sendSuccess(() -> Component.literal("MicroTiming broadcast radius set to " + r + ".")
-                            .withStyle(ChatFormatting.AQUA), false);
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans(
+                            "redstone_tweaks.command.microtiming.radius",
+                            String.valueOf(r)
+                        ).withStyle(ChatFormatting.AQUA), false);
                         return 1;
                     })))
         );

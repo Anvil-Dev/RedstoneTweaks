@@ -67,5 +67,13 @@
   "redstone_tweaks.rolling_gate.rule.explosion_no_block_damage": "Explosion No Block Damage",
   "redstone_tweaks.rolling_gate.rule.explosion_no_block_damage.desc": "Prevent explosions from destroying blocks.",
   "redstone_tweaks.rolling_gate.rule.micro_timing": "MicroTiming Marker",
-  "redstone_tweaks.rolling_gate.rule.micro_timing.desc": "Log micro-timing neighbor and piston events on blocks marked with Wool + End Rod."
+  "redstone_tweaks.rolling_gate.rule.micro_timing.desc": "Log micro-timing neighbor and piston events on blocks marked with Wool + End Rod.",
+  "redstone_tweaks.command.custom_movable.list": "Custom movable blocks (%s): %s",
+  "redstone_tweaks.command.custom_movable.add": "Added custom movable block: %s",
+  "redstone_tweaks.command.custom_movable.remove": "Removed custom movable block: %s",
+  "redstone_tweaks.command.custom_movable.not_found": "Not found: %s",
+  "redstone_tweaks.command.microtiming.enabled": "MicroTiming enabled (radius=%s).",
+  "redstone_tweaks.command.microtiming.disabled": "MicroTiming disabled.",
+  "redstone_tweaks.command.microtiming.radius": "MicroTiming broadcast radius set to %s.",
+  "redstone_tweaks.command.microtiming.log": "[MT #%s] %s @ %s -> %s"
 }

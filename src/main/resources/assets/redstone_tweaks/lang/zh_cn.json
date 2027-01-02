@@ -67,5 +67,13 @@
   "redstone_tweaks.rolling_gate.rule.explosion_no_block_damage": "爆炸不破坏方块",
   "redstone_tweaks.rolling_gate.rule.explosion_no_block_damage.desc": "阻止爆炸破坏任何方块。",
   "redstone_tweaks.rolling_gate.rule.micro_timing": "微时序标记器",
-  "redstone_tweaks.rolling_gate.rule.micro_timing.desc": "对使用羊毛+末地烛标记的方块记录微时序邻近与活塞事件。"
+  "redstone_tweaks.rolling_gate.rule.micro_timing.desc": "对使用羊毛+末地烛标记的方块记录微时序邻近与活塞事件。",
+  "redstone_tweaks.command.custom_movable.list": "自定义可推动方块（%s 个）：%s",
+  "redstone_tweaks.command.custom_movable.add": "已添加自定义可推动方块：%s",
+  "redstone_tweaks.command.custom_movable.remove": "已移除自定义可推动方块：%s",
+  "redstone_tweaks.command.custom_movable.not_found": "未找到：%s",
+  "redstone_tweaks.command.microtiming.enabled": "已启用微时序记录（半径=%s）。",
+  "redstone_tweaks.command.microtiming.disabled": "已关闭微时序记录。",
+  "redstone_tweaks.command.microtiming.radius": "微时序广播半径已设为 %s。",
+  "redstone_tweaks.command.microtiming.log": "[微时序 #%s] %s @ %s -> %s"
 }
